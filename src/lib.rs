@@ -163,7 +163,7 @@ fn handle_key_event(app: &App, model: &mut Model, key_code: Key) {
             // std::process::exit(0);
         }
         // F to full screen
-        Key::F => {
+        Key::F11 => {
             let window = app.main_window();
             window.set_fullscreen(!window.is_fullscreen());
         }
