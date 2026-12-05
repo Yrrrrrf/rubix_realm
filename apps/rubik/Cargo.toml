@@ -1,0 +1,21 @@
+[package]
+name = "gwa-rubik"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "An interactive 3D Rubik's Cube with notation playback"
+publish = false
+
+[dependencies]
+fastrand = "2"
+gpui.workspace = true
+gwa-core.workspace = true
+gwa-ui.workspace = true
+unicode-segmentation = "1.13"
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

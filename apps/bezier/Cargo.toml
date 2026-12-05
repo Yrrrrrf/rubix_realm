@@ -1,0 +1,20 @@
+[package]
+name = "gwa-bezier"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "An interactive cubic Bézier drawing canvas"
+publish = false
+
+[dependencies]
+gpui.workspace = true
+gwa-canvas.workspace = true
+gwa-core.workspace = true
+gwa-ui.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true
