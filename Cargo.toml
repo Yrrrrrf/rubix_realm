@@ -7,6 +7,11 @@ members = [
     "apps/rubik",
     "apps/bezier",
     "apps/canvas",
+    "apps/canvas3d",
+    "apps/lab",
+    "apps/graph",
+    "apps/image_alchemy",
+    "apps/sonar",
 ]
 default-members = ["apps/minimal"]
 resolver = "3"
@@ -18,12 +23,13 @@ license = "MIT"
 authors = ["Fernando"]
 
 [workspace.dependencies]
-# GPUI is pre-1.0: every crate must come from the same Zed tag.
-gpui = { git = "https://github.com/zed-industries/zed", tag = "v1.31.0" }
-gpui_platform = { git = "https://github.com/zed-industries/zed", tag = "v1.31.0" }
+# GPUI is pre-1.0: every gpui* crate must stay on the same version.
+gpui = "0.3.0"
+gpui_platform = "0.3.0"
 gwa-core = { path = "sdk/core" }
 gwa-ui = { path = "sdk/ui" }
 gwa-canvas = { path = "apps/canvas" }
+gwa-canvas3d = { path = "apps/canvas3d" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
@@ -33,6 +39,10 @@ all = "warn"
 
 [profile.dev]
 debug = 1
+
+# Keep Sonar’s real-time decoder fast in the desktop development build.
+[profile.dev.package.sonar]
+opt-level = 3
 
 [profile.release]
 lto = "thin"

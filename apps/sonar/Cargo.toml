@@ -1,0 +1,23 @@
+[package]
+name = "gwa-sonar"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Desktop console for the Sonar acoustic modem"
+publish = false
+
+[dependencies]
+gpui.workspace = true
+gwa-core.workspace = true
+gwa-ui.workspace = true
+sonar = { path = "../../../sonar", version = "0.0.6" }
+cpal = "0.18.2"
+async-channel = "2.5"
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+gpui_platform = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

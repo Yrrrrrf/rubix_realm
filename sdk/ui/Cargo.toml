@@ -8,6 +8,7 @@ description = "Shared GPUI components, state, and assets for GWA applications"
 publish = false
 
 [dependencies]
+unicode-segmentation = "1.14"
 gpui.workspace = true
 gpui_platform = { workspace = true, features = ["font-kit", "wayland", "x11"] }
 gwa-core.workspace = true

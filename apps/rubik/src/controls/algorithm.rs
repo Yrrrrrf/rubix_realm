@@ -1,8 +1,9 @@
 use gpui::{App, Context, Entity, IntoElement, Window, prelude::*};
+use gwa_ui::LineInput;
 
 use crate::{RubikApp, cube::notation};
 
-use super::{button, card, error, hint, input::LineInput, row};
+use super::{button, card, error, hint, row};
 
 pub(super) const KEY_CONTEXT: &str = "RubikAlgorithm";
 
@@ -31,7 +32,7 @@ pub(crate) fn play(app: &mut RubikApp, _: &mut Window, cx: &mut Context<RubikApp
     if field.composing() {
         return;
     }
-    match notation::parse(&field.text) {
+    match notation::parse(field.text()) {
         Ok(turns) if !turns.is_empty() => {
             app.controls.algorithm.error = None;
             app.enqueue(turns, cx);

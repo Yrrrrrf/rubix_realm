@@ -1,25 +1,33 @@
 # GWA GPUI
 
-A minimal GWA variant: Rust all the way, rendered by [GPUI](https://github.com/zed-industries/zed/tree/v1.31.0/crates/gpui)
-(Zed's UI framework), pinned to tag `v1.31.0`.
+A minimal GWA variant: Rust all the way, rendered by [GPUI](https://github.com/zed-industries/gpui/tree/v0.3.0/crates/gpui)
+(Zed's standalone UI framework), using crates.io `0.3.0`.
 
 ## Run
 
+Keep the [Sonar](apps/sonar/README.md) and dtp checkouts beside this repository. Cargo resolves `../sonar` and `../dtp` as local dependencies for this workspace.
+
 ```sh
 nix develop
-just run            # the minimal app
+just run            # interactive app picker (gum / sk / fzf)
 just run showcase   # the GPUI tour
 just run rubik      # the 3D Rubik's Cube
 just run bezier     # the Bézier drawing canvas
+just run canvas     # the shared viewport demo
+just run canvas3d   # the 3D viewport with orbit camera and gyroscope
+just run lab        # the 3D math & physics lab (orrery, waves, chaos, solids)
+just run graph      # the knowledge graph and Markdown explorer
+just run image_alchemy  # photo editor and collage studio
+just run sonar       # acoustic modem, silent simulator and live audio
 ```
 
 Without Nix: install Rustup, Just, pkg-config, CMake, Clang, and the development
 packages for fontconfig, freetype, libxkbcommon, Wayland, libxcb, libX11,
-OpenSSL, and Vulkan.
+OpenSSL, ALSA, and Vulkan.
 
 | Command | Result |
 | --- | --- |
-| `just run [app]` | Run `minimal` (default), `showcase`, `rubik`, or `bezier` |
+| `just run [app]` | Run an app (`minimal`, `showcase`, `rubik`, `bezier`, `canvas`, `canvas3d`, `lab`, `graph`, `image_alchemy`, `sonar`), or open an interactive picker when omitted |
 | `just fmt` | Format |
 | `just check` | Format check and Clippy, warnings are errors |
 | `just test` | Domain tests and headless UI tests |
@@ -30,16 +38,21 @@ OpenSSL, and Vulkan.
 
 | Path | Owns |
 | --- | --- |
-| `Cargo.toml` | Version, edition, authors, GPUI tag, lints, profiles |
+| `Cargo.toml` | Version, edition, authors, GPUI version, lints, profiles |
 | `apps/*/Cargo.toml` | Each app's name and description |
-| `rust-toolchain.toml` | Compiler |
 | `assets/` | Fonts, font license, logo, icon |
 | `sdk/core/` | Counter behavior, colors and limits, UI copy. No GPUI dependency |
 | `sdk/ui/` | Window setup, focus and zoom keys, assets, shared components |
 | `apps/minimal/` | The starter screen and its tests |
 | `apps/showcase/` | The tour; `channels.rs` is its navigation table, `pages/` one file per channel |
 | `apps/rubik/` | The 3×3×3 puzzle, 3D viewport, and notation and matrix controls |
-| `apps/bezier/` | Cubic Bézier chains, drawing canvas, and click controls |
+| `apps/bezier/` | Variable-degree Bézier chains and drawing controls |
+| `apps/canvas/` | Shared camera, pointer routing, clipping, grid, and viewport demo |
+| `apps/canvas3d/` | Shared 3D viewport, orbit/pan/zoom camera, gyroscope gizmo, and shaded scene |
+| `apps/lab/` | Interactive 3D lab built on `gwa-canvas3d` (orrery, wave surface, Lorenz chaos, Platonic solids) |
+| `apps/graph/` | Knowledge graph, force simulation, and read-only Markdown index |
+| [`apps/image_alchemy/`](apps/image_alchemy/README.md) | Non-destructive image editor, collage layouts, project files and export |
+| [`apps/sonar/`](apps/sonar/README.md) | Sonar acoustic modem with real-time waveforms, frequency history and live messaging |
 
 For another app, add a package under `apps/` and register it in the workspace.
 
@@ -111,6 +124,33 @@ to select degrees 2–15, corresponding to 3–16 control points. Higher degrees
 take extra clicks for their remaining handles. Changes made mid-segment apply
 to the following segment. Press `C` or click **Reset** to clear the canvas and
 keep the selected degree.
+
+## Graph
+
+Run `just run graph` to explore 54 workspace topics. Hover to highlight
+connections. Click a node to inspect incoming and outgoing links. Click any
+link in the inspector to center that topic. Press `/` to search, then Enter
+to jump to the first match or Escape to clear the query.
+
+Drag a node to move it, or press `P` to pin the selected node. Drag the
+background or scroll to pan. Pinch or Ctrl/Cmd+scroll to zoom at the pointer.
+Use `F` to fit, `T` for labels, Space to pause or resume, and `R` to restart
+the simulation. Select a node and scroll over **Neighborhood depth** or click a number.
+**0** shows all nodes, **1** shows the selected node and its direct neighbors,
+and **2** or **3** follows links that many steps in either direction.
+Press `L` to toggle the local graph. **Global** or **0** restores the previous camera. Local and global views share positions and pins.
+
+**Open folder** reads a snapshot of UTF-8 Markdown files. It follows
+`[[wikilinks]]`, including headings and display aliases, and relative
+`[links](note.md)`. Missing targets appear as hollow nodes. Colors repeat
+by top-level folder. Hidden entries, symlinks inside the folder, `target`,
+and `node_modules` are skipped. A nested `SKILL.md` uses its parent
+directory as its display name. Reopen the folder to refresh, or choose
+**Demo** to return to the example. Neither notes nor positions are saved.
+
+The pairwise simulation targets small collections. Imports are limited to
+512 nodes including unresolved links and 32 MiB of Markdown. A failed
+import keeps the previous graph open.
 
 ## Scope
 

@@ -112,7 +112,7 @@ pub fn launch<V: Render>(
                 },
                 move |window, cx| cx.new(|cx| build(window, cx)),
             )
-            .expect("the main window should open");
+            .detach_and_log_err(cx);
             cx.activate(true);
         });
 }

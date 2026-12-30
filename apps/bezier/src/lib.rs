@@ -85,6 +85,7 @@ impl CanvasHost for BezierApp {
         bounds: Bounds<Pixels>,
         hover_world: Option<WorldPoint>,
         window: &mut Window,
+        _cx: &mut App,
     ) {
         paint::draw(&self.chain, hover_world, camera, bounds, window);
     }

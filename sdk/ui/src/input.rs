@@ -1,5 +1,6 @@
 use std::ops::Range;
 
+use crate::dp;
 use gpui::{
     Bounds, ClipboardItem, ContentMask, Context, CursorStyle, ElementInputHandler,
     EntityInputHandler, FocusHandle, KeyDownEvent, MouseButton, Pixels, Point, ShapedLine,
@@ -7,7 +8,6 @@ use gpui::{
     px, rgb, size,
 };
 use gwa_core::theme;
-use gwa_ui::dp;
 use unicode_segmentation::UnicodeSegmentation;
 
 struct Layout {
@@ -16,12 +16,13 @@ struct Layout {
     bounds: Bounds<Pixels>,
 }
 
-pub(super) struct LineInput {
+pub struct LineInput {
     id: &'static str,
     key_context: &'static str,
     placeholder: &'static str,
     focus: FocusHandle,
-    pub(super) text: String,
+    text: String,
+    dark: bool,
     anchor: usize,
     caret: usize,
     marked: Option<Range<usize>>,
@@ -30,7 +31,19 @@ pub(super) struct LineInput {
 }
 
 impl LineInput {
-    pub(super) fn new(
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    pub fn dark(mut self) -> Self {
+        self.dark = true;
+        self
+    }
+
+    pub fn focus_handle(&self) -> FocusHandle {
+        self.focus.clone()
+    }
+    pub fn new(
         id: &'static str,
         key_context: &'static str,
         placeholder: &'static str,
@@ -44,6 +57,7 @@ impl LineInput {
             placeholder,
             focus: cx.focus_handle().tab_index(0).tab_stop(true),
             text: initial,
+            dark: false,
             anchor: end,
             caret: end,
             marked: None,
@@ -52,7 +66,7 @@ impl LineInput {
         }
     }
 
-    pub(super) fn set_text(&mut self, text: String, window: &Window, cx: &mut Context<Self>) {
+    pub fn set_text(&mut self, text: String, window: &Window, cx: &mut Context<Self>) {
         self.text = text;
         self.anchor = self.text.len();
         self.caret = self.anchor;
@@ -61,7 +75,7 @@ impl LineInput {
         self.changed(window, cx);
     }
 
-    pub(super) fn composing(&self) -> bool {
+    pub fn composing(&self) -> bool {
         self.marked.is_some()
     }
 
@@ -330,6 +344,7 @@ impl Render for LineInput {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let id = self.id;
         let focus = self.focus.clone();
+        let dark = self.dark;
         let focused = focus.is_focused(window);
         let view = cx.entity();
         let empty = self.text.is_empty();
@@ -354,10 +369,16 @@ impl Render for LineInput {
             .px(dp(10.))
             .py(dp(7.))
             .border_1()
-            .border_color(rgb(if focused { theme::ACCENT } else { 0xd5dce6 }))
+            .border_color(rgb(if focused {
+                theme::ACCENT
+            } else if dark {
+                0x424c64
+            } else {
+                0xd5dce6
+            }))
             .rounded(dp(7.))
             .text_size(dp(14.))
-            .bg(rgb(0xffffff))
+            .bg(rgb(if dark { 0x10131c } else { 0xffffff }))
             .cursor(CursorStyle::IBeam)
             .on_key_down(cx.listener(Self::key_down))
             .on_mouse_down(
@@ -402,7 +423,7 @@ impl Render for LineInput {
                             len: text.len(),
                             font: style.font(),
                             color: if empty {
-                                rgb(theme::MUTED).into()
+                                rgb(if dark { 0x9aa8c2 } else { theme::MUTED }).into()
                             } else {
                                 style.color
                             },
@@ -439,7 +460,7 @@ impl Render for LineInput {
                                         point(x(selection.start), bounds.top()),
                                         point(x(selection.end), bounds.bottom()),
                                     ),
-                                    rgb(0xe4ddff),
+                                    rgb(if dark { 0x514688 } else { 0xe4ddff }),
                                 ));
                             }
                             line.paint(origin, line_height, TextAlign::Left, None, window, cx)

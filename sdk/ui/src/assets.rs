@@ -32,5 +32,7 @@ pub fn load_fonts(cx: &App) -> Result<()> {
     cx.text_system().add_fonts(vec![
         Cow::Borrowed(include_bytes!("../../../assets/fonts/DejaVuSans.ttf").as_slice()),
         Cow::Borrowed(include_bytes!("../../../assets/fonts/DejaVuSans-Bold.ttf").as_slice()),
+        // Math is set in serif italic, by convention.
+        Cow::Borrowed(include_bytes!("../../../assets/fonts/DejaVuSerif-Italic.ttf").as_slice()),
     ])
 }

@@ -20,12 +20,31 @@ pub trait CanvasHost: 'static + Sized {
     fn viewport_mut(&mut self) -> &mut Viewport;
     fn focus_canvas(&self, window: &mut Window, cx: &mut App);
 
+    /// Called once, after the viewport has real bounds and before the first paint.
+    fn canvas_ready(&mut self) {}
+
+    /// Called after a size change, before projecting the next frame.
+    fn canvas_resized(&mut self, _cx: &mut Context<Self>) {}
+
     fn on_canvas_click(
         &mut self,
         _world: WorldPoint,
         _window: &mut Window,
         _cx: &mut Context<Self>,
     ) {
+    }
+
+    /// A host can capture a left press for subsequent motion and release outside the hitbox.
+    fn primary_active(&self) -> bool {
+        false
+    }
+    fn primary_move(&mut self, _position: Point<Pixels>) {}
+    fn primary_end(&mut self, _release: Option<Point<Pixels>>) {}
+    fn canvas_cursor(&self) -> CursorStyle {
+        CursorStyle::Crosshair
+    }
+    fn canvas_background(&self) -> u32 {
+        0x151e2d
     }
 
     fn wants_hover_preview(&self) -> bool {
@@ -38,6 +57,7 @@ pub trait CanvasHost: 'static + Sized {
         _bounds: Bounds<Pixels>,
         _hover_world: Option<WorldPoint>,
         _window: &mut Window,
+        _cx: &mut App,
     ) {
     }
 }
@@ -119,7 +139,7 @@ pub fn element<V: CanvasHost>(host: &V, cx: &mut Context<V>) -> impl IntoElement
     let cursor = if host.viewport().is_dragging() {
         CursorStyle::ClosedHand
     } else {
-        CursorStyle::Crosshair
+        host.canvas_cursor()
     };
 
     div()
@@ -133,7 +153,7 @@ pub fn element<V: CanvasHost>(host: &V, cx: &mut Context<V>) -> impl IntoElement
         .rounded(dp(14.))
         .border_1()
         .border_color(rgb(0x2a374b))
-        .bg(rgb(0x151e2d))
+        .bg(rgb(host.canvas_background()))
         .overflow_hidden()
         .cursor(cursor)
         .child(
@@ -141,28 +161,33 @@ pub fn element<V: CanvasHost>(host: &V, cx: &mut Context<V>) -> impl IntoElement
                 |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
                 move |bounds, hitbox, window, cx| {
                     let Some(entity) = view.upgrade() else { return };
-                    let host = entity.read(cx);
-                    let viewport = host.viewport();
-                    viewport.last_bounds.set(Some(bounds));
-
-                    let camera = viewport.camera;
-                    let active_hover = viewport
-                        .hover_position
-                        .filter(|_| !viewport.is_dragging())
-                        .filter(|pos| hitbox.content_mask.bounds.contains(pos));
-                    let hover_world = active_hover
-                        .map(|pos| camera.window_to_world(pos, viewport_center(bounds)));
-
-                    window.with_content_mask(Some(ContentMask { bounds }), |window| {
-                        if viewport.show_grid {
-                            grid::draw(&camera, bounds, window);
+                    entity.update(cx, |host, cx| {
+                        match host.viewport().last_bounds.replace(Some(bounds)) {
+                            None => host.canvas_ready(),
+                            Some(old) if old.size != bounds.size => host.canvas_resized(cx),
+                            _ => {}
                         }
-                        if viewport.show_reticle
-                            && let Some(pos) = active_hover
-                        {
-                            grid::draw_reticle(pos, bounds, window);
-                        }
-                        host.paint_canvas(&camera, bounds, hover_world, window);
+                        let viewport = host.viewport();
+
+                        let camera = viewport.camera;
+                        let active_hover = viewport
+                            .hover_position
+                            .filter(|_| !viewport.is_dragging())
+                            .filter(|pos| hitbox.content_mask.bounds.contains(pos));
+                        let hover_world = active_hover
+                            .map(|pos| camera.window_to_world(pos, viewport_center(bounds)));
+
+                        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+                            if viewport.show_grid {
+                                grid::draw(&camera, bounds, window);
+                            }
+                            if viewport.show_reticle
+                                && let Some(pos) = active_hover
+                            {
+                                grid::draw_reticle(pos, bounds, window);
+                            }
+                            host.paint_canvas(&camera, bounds, hover_world, window, cx);
+                        });
                     });
 
                     input::register_handlers(view, bounds, hitbox, window);

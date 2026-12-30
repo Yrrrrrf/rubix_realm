@@ -1,0 +1,26 @@
+[package]
+name = "image_alchemy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Non-destructive photo editor and collage studio"
+publish = false
+
+[dependencies]
+gpui.workspace = true
+gwa-core.workspace = true
+gwa-ui.workspace = true
+gwa-canvas.workspace = true
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "bmp", "gif", "tiff", "pnm"] }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+
+[dev-dependencies]
+gpui_platform = { workspace = true, features = ["test-support"] }
+gpui = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

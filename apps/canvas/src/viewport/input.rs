@@ -49,6 +49,9 @@ pub fn register_handlers<V: CanvasHost>(
                 MouseButton::Middle => {
                     _ = view.update(cx, |host, cx| {
                         host.focus_canvas(window, cx);
+                        if host.primary_active() {
+                            host.primary_end(None);
+                        }
                         host.viewport_mut().drag_anchor = Some(event.position);
                         cx.notify();
                     });
@@ -72,6 +75,34 @@ pub fn register_handlers<V: CanvasHost>(
                 }
                 _ => {}
             }
+        });
+    }
+
+    // Once a host owns a press, route motion and release before controls under
+    // the pointer can consume them. Ordinary hover stays in the bubble phase.
+    {
+        let view = view.clone();
+        let hitbox = hitbox.clone();
+        window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
+            if !phase.capture()
+                || !view
+                    .read_with(cx, |host, _| host.primary_active())
+                    .unwrap_or(false)
+            {
+                return;
+            }
+            let hovered = hitbox.is_hovered(window);
+            _ = view.update(cx, |host, cx| {
+                if event.pressed_button == Some(MouseButton::Left) {
+                    host.primary_move(event.position);
+                } else {
+                    host.primary_end(None);
+                }
+                host.viewport_mut().hover_position = hovered.then_some(event.position);
+                cx.notify();
+            });
+            window.refresh();
+            cx.stop_propagation();
         });
     }
 
@@ -117,22 +148,30 @@ pub fn register_handlers<V: CanvasHost>(
         });
     }
 
-    // Mouse up: end middle-button drag even when released outside the canvas.
+    // Mouse up: end a captured drag even when released outside the canvas.
     {
         let view = view.clone();
         let hitbox = hitbox.clone();
         window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
-            if !phase.bubble() || event.button != MouseButton::Middle {
+            if !(phase.capture() && event.button == MouseButton::Left
+                || phase.bubble() && event.button == MouseButton::Middle)
+            {
                 return;
             }
             let hovered = hitbox.is_hovered(window);
             let mut consumed = false;
             _ = view.update(cx, |host, cx| {
-                if host.viewport_mut().drag_anchor.take().is_some() {
-                    host.viewport_mut().hover_position = hovered.then_some(event.position);
-                    consumed = true;
-                    cx.notify();
+                if event.button == MouseButton::Left {
+                    if !host.primary_active() {
+                        return;
+                    }
+                    host.primary_end(Some(event.position));
+                } else if host.viewport_mut().drag_anchor.take().is_none() {
+                    return;
                 }
+                host.viewport_mut().hover_position = hovered.then_some(event.position);
+                consumed = true;
+                cx.notify();
             });
             if consumed {
                 cx.stop_propagation();
@@ -145,6 +184,12 @@ pub fn register_handlers<V: CanvasHost>(
         let view = view.clone();
         window.on_mouse_event(move |_: &MouseExitEvent, phase, _, cx| {
             if phase.bubble() {
+                _ = view.update(cx, |host, cx| {
+                    if host.primary_active() {
+                        host.primary_end(None);
+                        cx.notify();
+                    }
+                });
                 clear_hover(&view, cx);
             }
         });

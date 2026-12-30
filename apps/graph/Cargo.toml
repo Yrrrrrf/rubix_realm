@@ -1,0 +1,24 @@
+[package]
+name = "gwa-graph"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "An interactive force-directed knowledge graph"
+publish = false
+
+[dependencies]
+pulldown-cmark = { version = "0.13.6", default-features = false }
+walkdir = "3"
+percent-encoding = "2.3"
+gpui.workspace = true
+gwa-canvas.workspace = true
+gwa-core.workspace = true
+gwa-ui.workspace = true
+
+[dev-dependencies]
+gpui_platform = { workspace = true, features = ["test-support", "font-kit"] }
+gpui = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

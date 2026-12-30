@@ -1,6 +1,5 @@
 mod algorithm;
 mod algorithms;
-mod input;
 mod matrix;
 pub(crate) mod shortcuts;
 mod solution;

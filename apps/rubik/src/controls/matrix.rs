@@ -1,4 +1,5 @@
 use gpui::{App, Context, Entity, FontWeight, IntoElement, Window, div, prelude::*, rgb};
+use gwa_ui::LineInput;
 use gwa_ui::dp;
 
 use crate::{
@@ -6,7 +7,7 @@ use crate::{
     viewport::affine::{Affine, IDENTITY_ROWS},
 };
 
-use super::{button, card, error, hint, input::LineInput, row};
+use super::{button, card, error, hint, row};
 
 pub(super) const KEY_CONTEXT: &str = "RubikMatrix";
 const ROW_IDS: [&str; 3] = ["matrix-row-1", "matrix-row-2", "matrix-row-3"];
@@ -72,7 +73,7 @@ pub(crate) fn apply(app: &mut RubikApp, _: &mut Window, cx: &mut Context<RubikAp
     if matrix.fields.iter().any(|field| field.read(cx).composing()) {
         return;
     }
-    let rows = std::array::from_fn(|index| matrix.fields[index].read(cx).text.clone());
+    let rows = std::array::from_fn(|index| matrix.fields[index].read(cx).text().to_owned());
     matrix.status = match parse(&rows) {
         Ok(affine) => {
             app.viewport.apply(affine);
@@ -100,7 +101,7 @@ pub(super) fn element(panel: &Matrix, cx: &mut Context<RubikApp>) -> impl IntoEl
                 .fields
                 .iter()
                 .zip(rows)
-                .all(|(field, applied)| &field.read(cx).text == applied) =>
+                .all(|(field, applied)| field.read(cx).text() == applied) =>
         {
             Some(
                 div()

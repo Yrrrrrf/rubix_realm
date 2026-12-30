@@ -1,5 +1,5 @@
 use gpui::{
-    App, Bounds, ClipboardItem, Context, PathPromptOptions, SharedString, Window, WindowBounds,
+    Bounds, ClipboardItem, Context, PathPromptOptions, SharedString, Window, WindowBounds,
     WindowOptions, div, prelude::*, px, rgb, size,
 };
 use gwa_core::theme;
@@ -7,7 +7,7 @@ use gwa_ui::{Button, dp};
 
 use crate::kit::{demo, note, page, row};
 
-const DOCS: &str = "https://github.com/zed-industries/zed/tree/v1.31.0/crates/gpui";
+const DOCS: &str = "https://github.com/zed-industries/gpui/tree/v0.3.0/crates/gpui";
 
 struct SecondWindow;
 
@@ -23,18 +23,6 @@ impl Render for SecondWindow {
             .font_family(theme::FONT_FAMILY)
             .child("A second window")
     }
-}
-
-fn open_second_window(cx: &mut App) -> bool {
-    let bounds = Bounds::centered(None, size(px(360.), px(220.)), cx);
-    cx.open_window(
-        WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(bounds)),
-            ..Default::default()
-        },
-        |_, cx| cx.new(|_| SecondWindow),
-    )
-    .is_ok()
 }
 
 pub struct Page {
@@ -93,12 +81,23 @@ impl Page {
     }
 
     fn window(&mut self, cx: &mut Context<Self>) {
-        let status = if open_second_window(cx) {
-            "Opened a window"
-        } else {
-            "Could not open a window"
-        };
-        self.report(status, cx);
+        let bounds = Bounds::centered(None, size(px(360.), px(220.)), cx);
+        let open = cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                ..Default::default()
+            },
+            |_, cx| cx.new(|_| SecondWindow),
+        );
+        cx.spawn(async move |this, cx| {
+            let status = if open.await.is_ok() {
+                "Opened a window"
+            } else {
+                "Could not open a window"
+            };
+            this.update(cx, |this, cx| this.report(status, cx)).ok();
+        })
+        .detach();
     }
 }
 

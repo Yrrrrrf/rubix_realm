@@ -2,6 +2,8 @@
 
 mod assets;
 mod components;
+mod input;
+pub use input::LineInput;
 mod shell;
 mod state;
 mod units;
